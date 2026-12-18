@@ -1,6 +1,6 @@
 # Minilib.Monad.Alt
 
-Defined in minilib-monad@0.13.0
+Defined in minilib-monad@0.14.0
 
 The interface and implementations of Alternative Monad (`MonadAlt`), which is either a success or a failure.
 
@@ -46,6 +46,17 @@ Type: `[m : Minilib.Monad.Alt::MonadAlt] Std::Array (m a) -> m (Std::Array a)`
 and returns an array of all successful results.
 The returned array may be empty.
 
+##### Example
+
+```fix
+let values = [none(), some(1), some(2), none(), some(3), none()];
+let arr = values.try_all;
+assert_eq(|_|"", some $ [1, 2, 3], arr);;
+let values = [none(), none(), none()]: Array (Option I64);
+let arr = values.try_all;
+assert_eq(|_|"", some $ [], arr)
+```
+
 #### try_first
 
 Type: `[m : Minilib.Monad.Alt::MonadAlt] Std::Array (m a) -> m a`
@@ -53,6 +64,17 @@ Type: `[m : Minilib.Monad.Alt::MonadAlt] Std::Array (m a) -> m a`
 `try_first(monads)` performs each monad in turn until any of them succeeds.
 If any of `monads` succeeded, returns its result.
 If all of `monads` failed, it fails.
+
+##### Example
+
+```fix
+let values = [none(), some(1), some(2), none(), some(3), none()];
+let val = values.try_first;
+assert_eq(|_|"", some(1), val);;
+let values = [none(), none(), none()]: Array (Option I64);
+let val = values.try_first;
+assert_eq(|_|"", none(), val)
+```
 
 #### zero_or_more
 

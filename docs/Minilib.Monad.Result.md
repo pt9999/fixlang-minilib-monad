@@ -1,6 +1,6 @@
 # Minilib.Monad.Result
 
-Defined in minilib-monad@0.13.0
+Defined in minilib-monad@0.14.0
 
 A monad transformer that wraps `m (Result e a)`.
 

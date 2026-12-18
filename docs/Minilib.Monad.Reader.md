@@ -1,6 +1,6 @@
 # Minilib.Monad.Reader
 
-Defined in minilib-monad@0.13.0
+Defined in minilib-monad@0.14.0
 
 Reader monad.
 

@@ -1,6 +1,6 @@
 # Minilib.Monad.Yield
 
-Defined in minilib-monad@0.13.0
+Defined in minilib-monad@0.14.0
 
 A simple generator monad.
 
@@ -9,17 +9,17 @@ then terminates with the final result of type `a`.
 
 It is a functor and a monad over type `a`, as well as an iterator of type `e`.
 
-Example:
-```
-main: IO () = (
-  // Generates collatz sequence
-  let collatz: I64 -> Yield I64 () = fix $ |collatz, i| (
+## Example
+
+```fix
+// Generates collatz sequence
+let collatz: I64 -> Yield I64 () = fix $ |collatz, i| (
     yield(i);;
     if i <= 1 { pure() };
     if i % 2 == 0 { collatz(i/2) } else { collatz(3 * i + 1) }
-  );
-  collatz(7).fold_m((), |i, _| println(i.to_string))
 );
+let arr = collatz(7).to_array;   // `collatz(7)` is an iterator of I64
+assert_eq(|_|"", [7, 22, 11, 34, 17, 52, 26, 13, 40, 20, 10, 5, 16, 8, 4, 2, 1], arr)
 ```
 
 ## Values
@@ -40,6 +40,17 @@ Collects all elements of a generator.
 
 The array of elements and the final result of the generator.
 
+##### Example
+
+```fix
+let gen: Yield I64 String = do {
+   yield(123);; yield(456);; pure("done")
+};
+let (arr, str) = gen.collect_yield;
+assert_eq(|_|"", [123, 456], arr);;
+assert_eq(|_|"", "done", str)
+```
+
 #### fold_yield
 
 Type: `s -> (e -> s -> s) -> Minilib.Monad.Yield::Yield e a -> (s, a)`
@@ -56,6 +67,17 @@ Folds the elements of a generator from left to right.
 
 The folded state and the final result of the generator.
 
+##### Example
+
+```fix
+let gen: Yield I64 String = do {
+   yield(123);; yield(456);; pure("done")
+};
+let (val, str) = gen.fold_yield(0, add);
+assert_eq(|_|"", 123 + 456, val);;
+assert_eq(|_|"", "done", str)
+```
+
 #### take_array
 
 Type: `Std::I64 -> Minilib.Monad.Yield::Yield e a -> (Std::Array e, Minilib.Monad.Yield::Yield e a)`
@@ -70,6 +92,19 @@ Collects elements upto the specified count.
 ##### Return value
 
 The array of elements and the remaining generator.
+
+##### Example
+
+```fix
+let gen: I64 -> Yield I64 () = fix $ |gen, i| (
+   yield(i);; gen(i+1)
+);
+let gen = gen(0);
+let (arr, gen) = gen.take_array(4);
+assert_eq(|_|"", [0, 1, 2, 3], arr);;
+let (arr, gen) = gen.take_array(3);
+assert_eq(|_|"", [4, 5, 6], arr)
+```
 
 ### namespace Minilib.Monad.Yield::MonadYieldIF
 
@@ -140,6 +175,15 @@ Writes an element to the generator output.
 
 `Yield e` is a generator of type `e`.
 
+#### Example
+
+```fix
+let gen: Yield I64 () = do { yield(123);; yield(456) };
+assert_eq(|_|"", [123, 456], gen.to_array);;
+let gen: Yield String () = do { yield("hello");; yield("world") };
+assert_eq(|_|"", ["hello", "world"], gen.to_array)
+```
+
 ### impl `Minilib.Monad.Yield::Yield e : Std::Functor`
 
 `Yield e` is a functor.
@@ -148,6 +192,20 @@ Note that `Yield e` supports both `Functor::map` and `Iterator::map`,
 but their functionality is completely different.
 - `Functor::map(f: a -> b)` transforms `Yield e a` to `Yield e b`.
 - `Iterator::map(f: e -> e2)` transforms `Yield e a` to an iterator of type `e2`.
+  Note that the final result (of type `a`) is discarded.
+
+#### Example
+
+```fix
+let gen: Yield I64 I64 = do {
+   yield(123);; yield(456);; pure(789)
+};
+let (arr, val) = gen.Functor::map(to_string).collect_yield;  // `a` is mapped
+assert_eq(|_|"", [123, 456], arr);;
+assert_eq(|_|"", "789", val);;
+let arr = gen.Iterator::map(to_string).to_array; // `e` is mapped, `a` is discarded
+assert_eq(|_|"", ["123", "456"], arr)
+```
 
 ### impl `Minilib.Monad.Yield::Yield e : Std::Monad`
 
@@ -159,3 +217,13 @@ but their functionality is completely different.
 
 `Yield e a` is an Iterator of type `e`.
 Note that iterators do not return the final state, so `a` will be discarded.
+
+#### Example
+
+```fix
+let gen: Yield I64 String = do {
+   yield(123);; yield(456);; pure("done")
+};
+let arr = gen.to_array; // final result is discarded
+assert_eq(|_|"", [123, 456], arr)
+```

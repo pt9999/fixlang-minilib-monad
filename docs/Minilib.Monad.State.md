@@ -1,20 +1,19 @@
 # Minilib.Monad.State
 
-Defined in minilib-monad@0.13.0
+Defined in minilib-monad@0.14.0
 
 State Monad which maintains a mutable state.
 
-Example:
-```
-main: IO () = (
-    let sm: StateT String IO () = do {
-        let str = *get_state;
-        println(str).lift_io;;    // will print "hello"
-        put_state("world")
-    };
-    let (str, ()) = *sm.run_state_t("hello");
-    assert_eq(|_| "str", "world", str)
-);
+## Example
+
+```fix
+let sm: StateT String IO () = do {
+    let str = *get_state;
+    println(str).lift_io;;    // will print "hello"
+    put_state("world")
+};
+let (str, ()) = *sm.run_state_t("hello");
+assert_eq(|_| "str", "world", str)
 ```
 
 ## Values
@@ -27,19 +26,31 @@ Type: `s -> Minilib.Monad.State::State s a -> a`
 
 Runs a State monad with the supplied initial state and return the final value, discarding the final state.
 
+##### Parameters
+
+- `s`: the initial state
+- `ma` the State monad
+
 #### eval_state_t
 
 Type: `[m : Std::Monad] s -> Minilib.Monad.State::StateT s m a -> m a`
 
 Runs a StateT monad with the supplied initial state and return the final value, discarding the final state.
 
-Example:
-```
-    let sm: StateT I64 IO String = do {
-        State::mod_state(add(22));;
-        pure $ (*get_state).to_string
-    };
-    let str = *sm.eval_state_t(20);  // returns "42"
+##### Parameters
+
+- `s`: the initial state
+- `ma` the StateT monad
+
+##### Example
+
+```fix
+let sm: StateT I64 IO String = do {
+    State::mod_state(add(22));;
+    pure $ (*get_state).to_string
+};
+let str = *sm.eval_state_t(20);
+assert_eq(|_|"", "42", str)
 ```
 
 #### exec_state
@@ -48,19 +59,31 @@ Type: `s -> Minilib.Monad.State::State s a -> s`
 
 Runs a State monad with the supplied initial state and return the final state, discarding the final value.
 
+##### Parameters
+
+- `s`: the initial state
+- `ma` the State monad
+
 #### exec_state_t
 
 Type: `[m : Std::Monad] s -> Minilib.Monad.State::StateT s m a -> m s`
 
 Runs a StateT monad with the supplied initial state and return the final state, discarding the final value.
 
-Example:
-```
-    let sm: StateT String IO () = do {
-        State::mod_state(concat(" world"));;
-        pure $ ()
-    };
-    let str = *sm.exec_state_t("hello");  // returns "hello world"
+##### Parameters
+
+- `s`: the initial state
+- `ma` the StateT monad
+
+##### Example
+
+```fix
+let sm: StateT String IO () = do {
+    State::mod_state(concat(" world"));;
+    pure $ ()
+};
+let str = *sm.exec_state_t("hello");
+assert_eq(|_|"", "hello world", str)
 ```
 
 #### gets
@@ -81,12 +104,28 @@ Using `act_bar`, a state monad of `Bar` can be transformed to a state monad of `
 
 Note that `act_xxx` can be composed, for example `Foo::act_bar << Bar::act_baz << Baz::act_qux`.
 
-Example:
-```
-change_bar: State Bar ();
-change_bar = ...;
-change_foo: State Foo ();
-change_foo = change_bar.lens_state(Foo::act_bar);
+##### Parameters
+
+- `act`: an action from parent state (of type `t`) to child state (of type `s`)
+- `sma`: a State monad for child state (of type `s`)
+
+##### Example
+
+```fix
+type Bar = unbox struct { v: I64 };
+type Foo = unbox struct { bar: Bar };
+
+change_bar: I64 -> State Bar ();
+change_bar = |x| State::mod_state(mod_v(add(x)));
+
+change_foo: I64 -> State Foo ();
+change_foo = |x| change_bar(x).lens_state(Foo::act_bar);
+
+main: IO () = (
+   let foo = Foo { bar: Bar { v: 22 }};
+   let foo = change_foo(20).exec_state(foo);
+   assert_eq(|_|"", 42, foo.@bar.@v)
+);
 ```
 
 #### lens_state_t
@@ -101,12 +140,31 @@ Using `act_bar`, a state monad of `Bar` can be transformed to a state monad of `
 
 Note that `act_xxx` can be composed, for example `Foo::act_bar << Bar::act_baz << Baz::act_qux`.
 
-Example:
-```
-change_bar: StateT Bar IO ();
-change_bar = ...;
-change_foo: StateT Foo IO ();
-change_foo = change_bar.lens_state_t(Foo::act_bar);
+##### Parameters
+
+- `act`: an action from parent state (of type `t`) to child state (of type `s`)
+- `sma`: a StateT monad for child state (of type `s`)
+
+##### Example
+
+```fix
+module DocTest;
+import Minilib.Monad.State;
+
+type Bar = unbox struct { v: I64 };
+type Foo = unbox struct { bar: Bar };
+
+change_bar: I64 -> StateT Bar IO ();
+change_bar = |x| State::mod_state(mod_v(add(x)));
+
+change_foo: I64 -> StateT Foo IO ();
+change_foo = |x| change_bar(x).lens_state_t(Foo::act_bar);
+
+main: IO () = (
+   let foo = Foo { bar: Bar { v: 22 }};
+   let foo = *change_foo(20).exec_state_t(foo);
+   assert_eq(|_|"", 42, foo.@bar.@v)
+);
 ```
 
 #### make_state_monad
@@ -115,11 +173,37 @@ Type: `(s -> (s, a)) -> Minilib.Monad.State::State s a`
 
 Creates a State monad from a function.
 
+##### Parameters
+
+- `f`: a function which takes an initial state and returns a final state and a return value.
+
+##### Example
+
+```fix
+let sm: State String I64 = make_state_monad $ |s| (s + " world", 42);
+let (str, i64val) = sm.run_state("hello");
+assert_eq(|_|"", "hello world", str);;
+assert_eq(|_|"", 42, i64val)
+```
+
 #### make_state_t_monad
 
 Type: `[m : Std::Monad] (s -> m (s, a)) -> Minilib.Monad.State::StateT s m a`
 
 Creates a StateT monad from a function.
+
+##### Parameters
+
+- `f`: a function which takes an initial state and returns a final state and a return value.
+
+##### Example
+
+```fix
+let sm: StateT String IO I64 = make_state_t_monad $ |s| pure $ (s + " world", 42);
+let (str, i64val) = *sm.run_state_t("hello");
+assert_eq(|_|"", "hello world", str);;
+assert_eq(|_|"", 42, i64val)
+```
 
 #### map_state_t
 
@@ -139,19 +223,44 @@ Type: `s -> Minilib.Monad.State::State s a -> (s, a)`
 
 Runs a State monad with the supplied initial state.
 
+##### Parameters
+
+- `s`: the initial state
+- `ma` the State monad
+
+##### Example
+
+```fix
+let sm: State String I64 = do {
+    State::mod_state(concat(" world"));;
+    pure $ 42
+};
+let (str, i64val) = sm.run_state("hello");
+assert_eq(|_|"", "hello world", str);;
+assert_eq(|_|"", 42, i64val)
+```
+
 #### run_state_t
 
 Type: `[m : Std::Monad] s -> Minilib.Monad.State::StateT s m a -> m (s, a)`
 
 Runs a StateT monad with the supplied initial state.
 
-Example:
-```
-    let sm: StateT String IO I64 = do {
-        State::mod_state(concat(" world"));;
-        pure $ 42
-    };
-    let (str, i64val) = *sm.run_state_t("hello");  // returns ("hello world", 42)
+##### Parameters
+
+- `s`: the initial state
+- `ma` the StateT monad
+
+##### Example
+
+```fix
+let sm: StateT String IO I64 = do {
+    State::mod_state(concat(" world"));;
+    pure $ 42
+};
+let (str, i64val) = *sm.run_state_t("hello");
+assert_eq(|_|"", "hello world", str);;
+assert_eq(|_|"", 42, i64val)
 ```
 
 #### state
@@ -274,21 +383,37 @@ A variable bound to a substate of the StateT monad (including State monad).
 You can get, set, and modify the bound substate.
 This is similar to `AsyncTask::Var`, but the result of each operation is a StateT monad, not an IO monad.
 
-Example:
-```
-type S = unbox struct { a: I64 };
+##### Example
+
+```fix
+import Minilib.Monad.State;
+import Minilib.Monad.IO;
+type Product = unbox struct {
+     name: String,
+     price: I64,
+};
+type Shop = unbox struct {
+     products: Array Product
+};
 
 main: IO ();
 main = (
-   eval_state_t(S{ a: 123 }) $ do {
-     let v = SVar::make(|s| s[^a]);
-     let a = *v.get;
-     println("a=" + a.to_string).lift_io;;
-     v.SVar::set(456);;
-     println("a=" + (*v.get).to_string).lift_io;;
-     v.mod(|a| a + 78);;
-     println("a=" + (*v.get).to_string).lift_io
-   }
+   let apple = Product { name: "apple", price: 100 };
+   let orange = Product { name: "orange", price: 120 };
+   let shop = Shop { products: [apple, orange] };
+   let shop = *do {
+       let products: SVar Shop (Array Product) = SVar::make(|shop| shop[^products]);
+       let product: I64 -> SVar Shop Product = |i| SVar::make(|shop| shop[^products][i]);
+       let name: I64 -> SVar Shop String = |i| SVar::make(|shop| shop[^products][i][^name]);
+       assert_eq(|_|"", "apple", (*product(0).get).@name).lift_io;;
+       product(1).SVar::set(Product { name: "grape", price: 60 });;
+       products.mod(push_back(Product { name: "banana", price: 80 }));;
+       assert_eq(|_|"", "grape", (*products.get).@(1).@name).lift_io;;
+       name(2).SVar::set("long-banana");;
+       pure()
+   }.exec_state_t(shop);
+   assert_eq(|_|"", 3, shop.@products.@size);;
+   assert_eq(|_|"", "long-banana", shop.@products.@(2).@name)
 );
 ```
 

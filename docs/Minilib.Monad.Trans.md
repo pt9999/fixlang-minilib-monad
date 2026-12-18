@@ -1,6 +1,6 @@
 # Minilib.Monad.Trans
 
-Defined in minilib-monad@0.13.0
+Defined in minilib-monad@0.14.0
 
 Trait for a monad transformer.
 
