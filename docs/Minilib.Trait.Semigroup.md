@@ -1,6 +1,6 @@
 # Minilib.Trait.Semigroup
 
-Defined in minilib-monad@0.14.0
+Defined in minilib-monad@0.15.0
 
 Semigroup trait and its several implementations (Array, Iterator, String etc).
 

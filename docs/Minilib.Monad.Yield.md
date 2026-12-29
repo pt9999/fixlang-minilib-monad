@@ -1,6 +1,6 @@
 # Minilib.Monad.Yield
 
-Defined in minilib-monad@0.14.0
+Defined in minilib-monad@0.15.0
 
 A simple generator monad.
 

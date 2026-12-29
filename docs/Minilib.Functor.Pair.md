@@ -1,6 +1,6 @@
 # Minilib.Functor.Pair
 
-Defined in minilib-monad@0.14.0
+Defined in minilib-monad@0.15.0
 
 ## Values
 

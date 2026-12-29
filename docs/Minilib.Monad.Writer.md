@@ -1,6 +1,6 @@
 # Minilib.Monad.Writer
 
-Defined in minilib-monad@0.14.0
+Defined in minilib-monad@0.15.0
 
 Writer monad.
 

@@ -1,6 +1,6 @@
 # Minilib.Monad.State
 
-Defined in minilib-monad@0.14.0
+Defined in minilib-monad@0.15.0
 
 State Monad which maintains a mutable state.
 
